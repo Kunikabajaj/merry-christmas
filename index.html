@@ -9,6 +9,7 @@ const FROM_SHARE=new URLSearchParams(location.search).get('from')==='share';if(F
 <script data-goatcounter="https://meerytree.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="forest.jpg">
 <style>
 @font-face{font-family:"Dancing Script";src:url(dancing.woff2) format("woff2");font-weight:700}
 @font-face{font-family:Lobster;src:url(lobster.woff2) format("woff2")}
@@ -21,7 +22,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 canvas{transition:opacity .4s}canvas.dim{opacity:0}
 canvas.hot{cursor:pointer}
-#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:700 44px/1.2 "Dancing Script",cursive;color:var(--gold);background:#0d1230;transition:opacity .8s;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:700 44px/1.2 "Dancing Script",cursive;color:var(--gold);background:url(forest.jpg) 50% 50%/cover,url(data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAABwBgCdASowAB0APsFQoUwnpKMiMBVaqPAYCWUAg+hTgJ839HSU9ob9UlH41YLEVyXhX222locw0IHvwugA/u6PxQX2VJ7vXGPsABKeHwyZ696kyhylKbvBhsgGfNHtnTZhygzI6i6FiLibnPcXLhsQynFg5iYOylj9PVLHQ76CIV/wX1ZjXTDO4RRpt74tyMSesD+XRhQqJYO2FPhTdqOVKMm/R72kKj5gcZy8oF4hCAAA) 50% 50%/cover #12283f;transition:opacity 1.2s;pointer-events:none}
 #load.off{opacity:0}
 #load small{font:500 16px/1.5 Inter,sans-serif;color:var(--cream);max-width:320px}
 button{font:600 16px/1.3 Inter,system-ui,sans-serif;color:var(--cream);cursor:pointer;border:0;min-height:44px}
@@ -68,7 +69,7 @@ dialog[open] .card{animation:unfold .6s cubic-bezier(.2,1.2,.4,1)}
 <canvas id="c" aria-label="A glittering Christmas tree turning in a snowy forest, with twelve presents, each hiding a sparkling card with a quote, and eight soft toys with messages to share. Drag to spin the tree."></canvas>
 <div id="dock" hidden><p id="say" role="status">Drag to spin the tree</p><button id="go" class="bling">Open gift 1</button><button id="toy" class="bling">Open a soft toy</button></div>
 <dialog id="dlg" aria-labelledby="cb"><div class="wrapc"><div class="card" id="card"><canvas id="art" width="760" height="1064" aria-hidden="true"></canvas><canvas id="deco" width="760" height="1064" aria-hidden="true"></canvas><p class="msg" id="cb"></p></div><button id="ok" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div id="act"><a id="share" class="bling" target="_blank" rel="noopener">Share</a><div id="ways" hidden><button id="cp">Copy text</button><button id="sv" hidden>Save picture</button></div><p id="told" role="status" hidden></p><button id="re" hidden>Wrap them all again</button></div></dialog>
-<div id="load"><span>Polishing the baubles</span><small id="err"></small></div>
+<div id="load"><span></span><small id="err"></small></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
