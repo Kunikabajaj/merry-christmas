@@ -70,6 +70,14 @@ dialog[open] .card{animation:unfold .6s cubic-bezier(.2,1.2,.4,1)}
 <div id="dock" hidden><p id="say" role="status">Drag to spin the tree</p><button id="go" class="bling">Open gift 1</button><button id="toy" class="bling">Open a soft toy</button></div>
 <dialog id="dlg" aria-labelledby="cb"><div class="wrapc"><div class="card" id="card"><canvas id="art" width="760" height="1064" aria-hidden="true"></canvas><canvas id="deco" width="760" height="1064" aria-hidden="true"></canvas><p class="msg" id="cb"></p></div><button id="ok" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div id="act"><a id="share" class="bling" target="_blank" rel="noopener">Share</a><div id="ways" hidden><button id="cp">Copy text</button><button id="sv" hidden>Save picture</button></div><p id="told" role="status" hidden></p><button id="re" hidden>Wrap them all again</button></div></dialog>
 <div id="load"><span></span><small id="err"></small></div>
+<script>
+// Music: Dance of the Sugar Plum Fairy (Tchaikovsky, 1892, public domain), a celesta over plucked strings.
+// fairy.mp3 holds one round of the tune with a quarter second of overlap at each end, so it loops without a gap.
+// It is fetched first, before the 3D scene, and tries to play at once. Browsers that block sound begin at the first touch. It pauses when the page is put away.
+let ac,tune=null,playing=false;const play=()=>{if(playing||!tune||!ac)return;playing=true;const q=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime;q.buffer=tune;q.loop=true;q.loopStart=.25;q.loopEnd=.25+30.857125;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.62,t+.15);q.connect(g).connect(ac.destination);q.start(0,.25)};
+const wake=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(!document.hidden)ac.resume();play()}catch(e){}};['pointerdown','mousedown','pointerup','touchend','click','keydown'].forEach(k=>addEventListener(k,wake,{passive:true,capture:true}));wake(); // try at once: browsers that allow sound play from the start, the rest begin at the first touch
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});const tuneReady=fetch('fairy.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).then(b=>{tune=b;play()}).catch(()=>{});
+</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -342,22 +350,6 @@ const BN=320,bp=new Float32Array(BN*3).fill(-99),bv=[];let burstT=9;const burst=
 const boom=g=>{const a=burst.geometry.attributes.position;for(let i=0;i<BN;i++){a.setXYZ(i,g.wp.x,g.h,g.wp.z);const t=Math.random()*6.283,s=Math.random()*1.7;bv[i]=[Math.cos(t)*s,3+Math.random()*5,Math.sin(t)*s]}a.needsUpdate=true;burstT=0;burst.visible=!still.matches};
 
 // Sound: a little music-box run, made on the spot
-// Music: Dance of the Sugar Plum Fairy (Tchaikovsky, 1892, public domain), made here in code: a celesta over plucked strings.
-// Melody: semitones from G (r = rest), then length in beats. Harmony: one bass note and two chord notes for each beat.
-const SONG='r .5 0 .25 -3 .25 0 .5 -1 .5 -4 .5 -3 .5 -5 .25 -5 .25 -5 .5 -6 .25 -6 .25 -6 .5 -7 .25 -7 .25 -7 .5 -8 .25 -3 .25 -7 .25 -3 .25 -8 1 r .5 -12 .25 -15 .25 -12 .5 -13 .5 -7 .5 -8 .5 0 .25 0 .25 0 .5 -1 .25 -1 .25 -1 .5 -3 .25 -3 .25 -3 .5 -4 .25 -1 .25 -3 .25 -1 .25 -4 1'.split(' ').map(v=>v=='r'?null:+v),
- HARM={e:[-27,-12,-8],E:[-20,-12,-8],g:[-24,-12,-8],G:[-29,-12,-8],A:[-30,-10,-3],a:[-31,-10,-3],B:[-32,-13,-9],b:[-20,-13,-9]};
-const PLAN='eEeE'+'eEeGAaBb'+'eEeGbeBb'+'eEeGAaBb'+'eEeGbeBb';
-const carol=async()=>{const rate=32000,beat=60/70,len=PLAN.length*beat,O=new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,Math.ceil((len+3)*rate),rate),dry=O.createGain(),wet=O.createGain(),hall=O.createConvolver(),ir=O.createBuffer(2,rate*1.9,rate);
- for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}hall.buffer=ir;wet.gain.value=.34;dry.connect(O.destination);dry.connect(hall).connect(wet).connect(O.destination);
- const BELL=[[1,1,1],[2,.12,.7],[4.01,.2,.35],[8.1,.05,.1]],PLUCK=[[1,1,1],[2,.45,.6],[3,.2,.4],[4,.08,.25]];
- const ping=(n,t,v,d,pan,parts)=>{const f=784*Math.pow(2,n/12),g=O.createGain();let out=g;if(O.createStereoPanner){const p=O.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}out.connect(dry);for(const[m,a,k]of parts){if(f*m>14000)continue;const o=O.createOscillator(),e=O.createGain();o.frequency.value=f*m;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*a,t+.004);e.gain.exponentialRampToValueAtTime(.0002,t+d*k);o.connect(e).connect(g);o.start(t);o.stop(t+d*k+.02)}};
- for(const from of[4,20]){let b=from;for(let i=0;i<SONG.length;i+=2){const n=SONG[i],l=SONG[i+1],t=b*beat+.02;if(n!==null){ping(n+12,t,l>.25?.3:.25,l>=1?2.2:1.3,.15,BELL);if(from>4)ping(n+24,t+.012,.06,.8,-.35,BELL)}b+=l}}
- [...PLAN].forEach((c,k)=>{const[x,y,z]=HARM[c],t=k*beat+.02;ping(x+12,t,.12,.4,-.25,PLUCK);ping(x,t,.22,.5,-.25,PLUCK);ping(y,t+beat/2,.17,.36,.3,PLUCK);ping(z,t+beat/2,.17,.36,.3,PLUCK)});
- const R=await new Promise(y=>{O.oncomplete=e=>y(e.renderedBuffer);O.startRendering()}),n=Math.round(len*rate),L=O.createBuffer(2,n,rate);for(let c=0;c<2;c++){const a=R.getChannelData(c),d=L.getChannelData(c);d.set(a.subarray(0,n));for(let i=n;i<a.length;i++)d[i-n]+=a[i]}return L};
-// Phones only allow music after a touch, so it starts with the first tap, and it pauses when the page is put away
-let ac,tune=null,playing=false;const play=()=>{if(playing||!tune||!ac)return;playing=true;const q=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime;q.buffer=tune;q.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.62,t+.15);q.connect(g).connect(ac.destination);q.start(0,4*60/70)};
-const wake=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(!document.hidden)ac.resume();play()}catch(e){}};['pointerup','touchend','click','keydown'].forEach(k=>addEventListener(k,wake,{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});setTimeout(()=>carol().then(b=>{tune=b;play()}).catch(()=>{}),600);
 const pop=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(720,t+.07);v.gain.setValueAtTime(.0008,t);v.gain.linearRampToValueAtTime(.3,t+.012);v.gain.exponentialRampToValueAtTime(.0008,t+.13);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}};const chime=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();[784,988,1175,1568,1976,2349].forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.085;o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.11,t+.01);v.gain.exponentialRampToValueAtTime(.0008,t+1.3);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+1.4)})}catch(e){}};
 
 // Opening screen: "Merry Christmas" hangs in the forest for a moment, then the tree lights up by itself (a tap skips ahead)
@@ -482,10 +474,10 @@ const tick=now=>{const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const c
  const cx=calm?0:par*1.6+Math.sin(t*.18)*.35;cam.position.x+=(cx-cam.position.x)*Math.min(1,dt*3);cam.position.y=3.5-(calm?0:parY*.5);cam.position.z=dist;cam.lookAt(0,look,0);{const tl=Math.tan(cam.fov*Math.PI/360);bgU.hor.value=Math.tan(Math.atan2(cam.position.y-look,dist))/tl;bgU.yaw.value=cam.position.x/dist*.7}
  comp.render(dt);requestAnimationFrame(tick)};
 document.fonts.load('700 84px Inter').finally(()=>{});document.fonts.load('80px Lobster');requestAnimationFrame(t=>{last=t;tick(t);const w=()=>frames>3?($('load').classList.add('off'),introTimer=setTimeout(enter,3400)):requestAnimationFrame(w);w()});
-window.__merry={get music(){return{tune,playing,ac}},SONG,at,cam,V,get hop(){return hopT},time,tree,gifts,show,showToy,paint,toys,get card(){return now},get intro(){return introT},get note(){return noteT}};
+window.__merry={get music(){return{tune,playing,ac}},at,cam,V,get hop(){return hopT},time,tree,gifts,show,showToy,paint,toys,get card(){return now},get intro(){return introT},get note(){return noteT}};
 };
 if(!window.THREE||!THREE.EffectComposer)fail('The 3D library could not load. Check your connection and refresh.');
 else{const L=new THREE.TextureLoader(),get=u=>new Promise((y,n)=>L.load(u,y,undefined,()=>n(new Error('picture '+u))));
-Promise.all([get('forest.jpg'),get('reflections.jpg'),get('branches.webp'),get('glow.jpg')]).then(([a,b,c,d])=>{a.generateMipmaps=true;a.minFilter=THREE.LinearMipmapLinearFilter;b.mapping=THREE.EquirectangularReflectionMapping;try{start(a,b,c,d)}catch(e){console.error(e);fail('This browser or device could not start 3D graphics.')}},e=>{console.error(e);fail('The forest picture did not load. Refresh to try again.')})}
+Promise.all([get('forest.jpg'),get('reflections.jpg'),get('branches.webp'),get('glow.jpg'),Promise.race([tuneReady,new Promise(y=>setTimeout(y,2500))])]).then(([a,b,c,d])=>{a.generateMipmaps=true;a.minFilter=THREE.LinearMipmapLinearFilter;b.mapping=THREE.EquirectangularReflectionMapping;try{start(a,b,c,d)}catch(e){console.error(e);fail('This browser or device could not start 3D graphics.')}},e=>{console.error(e);fail('The forest picture did not load. Refresh to try again.')})}
 }
 </script></body></html>
